@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>የሱቅ Dashboard — ሙሉ መቆጣጠሪያ</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; }
+
+    /* Login Overlay */
+    #loginOverlay {
+      position: fixed; inset: 0; background: #0f172a;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 9999; padding: 16px;
+    }
+    .login-box {
+      background: #fff; padding: 32px 26px; border-radius: 16px;
+      width: 100%; max-width: 380px; text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+    .login-box h2 { margin: 0 0 8px; color: #145a32; font-size: 22px; }
+    .login-box p { margin: 0 0 20px; color: #64748b; font-size: 14px; }
+    .login-box input {
+      width: 100%; padding: 12px; border: 1px solid #cbd5e1;
+      border-radius: 10px; font-size: 16px; margin-bottom: 14px; text-align: center;
+    }
+    .login-box button {
+      width: 100%; padding: 12px; background: #1e8449; color: #fff;
+      font-size: 16px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer;
+    }
+    .login-err { color: #dc2626; font-size: 13px; margin-top: 10px; display: none; }
+
+    header {
+      background: #145a32; color: #fff; padding: 16px 24px;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 20px; }
+    .stats { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .stat-box {
+      background: rgba(255,255,255,0.15); padding: 8px 14px;
+      border-radius: 10px; font-size: 13px; font-weight: 600;
+    }
+    .header-btn {
+      background: #f59e0b; color: #0f172a; padding: 8px 12px;
+      border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; border: none;
+    }
+    .logout-btn { background: #ef4444; color: #fff; }
+
+    /* New Order Notification Banner */
+    #newOrderBanner {
+      display: none; background: #dcfce7; border-bottom: 2px solid #16a34a;
+      color: #14532d; padding: 14px 24px; font-weight: 700;
+      justify-content: space-between; align-items: center; gap: 12px;
+    }
+
+    .tabs {
+      display: flex; gap: 8px; background: #fff; padding: 12px 24px;
+      border-bottom: 1px solid #e2e8f0; flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 10px 18px; border-radius: 10px; border: 1px solid #cbd5e1;
+      background: #f8fafc; color: #334155; font-weight: 700; cursor: pointer; font-size: 14px;
+    }
+    .tab-btn.active { background: #1e8449; color: #fff; border-color: #1e8449; }
+    .container { max-width: 1150px; margin: 22px auto; padding: 0 16px; }
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* Orders Grid */
+    .orders-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+    .card {
+      background: #fff; border-radius: 14px; padding: 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-left: 5px solid #1e8449;
+    }
+    .card.delivered { border-left-color: #64748b; opacity: 0.85; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .order-id { font-weight: 800; font-size: 17px; color: #145a32; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .badge.Pending { background: #fef3c7; color: #92400e; }
+    .badge.Out\ for\ Delivery { background: #dbeafe; color: #1e40af; }
+    .badge.Delivered { background: #dcfce7; color: #166534; }
+    .info { font-size: 14px; margin: 6px 0; line-height: 1.45; }
+    .info a { color: #1d4ed8; font-weight: 600; text-decoration: none; }
+    .items-box {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+      padding: 10px 12px; margin: 12px 0; font-size: 13px;
+    }
+    .item-row { display: flex; justify-content: space-between; padding: 3px 0; }
+    .total { font-size: 16px; font-weight: 800; color: #1e8449; margin-top: 8px; }
+    .actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    button {
+      border: none; padding: 9px 13px; border-radius: 8px;
+      cursor: pointer; font-weight: 700; font-size: 13px;
+    }
+    .btn-primary { background: #1e8449; color: #fff; }
+    .btn-delivering { background: #2563eb; color: #fff; }
+    .btn-delivered { background: #16a34a; color: #fff; }
+    .btn-delete { background: #fee2e2; color: #b91c1c; margin-left: auto; }
+    .empty { text-align: center; padding: 50px 20px; color: #64748b; font-size: 15px; background: #fff; border-radius: 12px; }
+
+    /* Product Manager Form & List */
+    .panel-box {
+      background: #fff; border-radius: 14px; padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 20px;
+    }
+    .panel-box h2 { margin-top: 0; font-size: 17px; color: #145a32; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group label { font-size: 12px; font-weight: 700; color: #475569; }
+    input, select {
+      padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;
+    }
+    .prod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .prod-card {
+      background: #fff; border-radius: 12px; padding: 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .prod-card.out-of-stock { opacity: 0.6; border-color: #fca5a5; }
+    .prod-top { display: flex; gap: 12px; align-items: center; }
+    .prod-top img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: #f1f5f9; }
+    .prod-title { font-weight: 700; font-size: 14px; }
+    .prod-sub { font-size: 12px; color: #64748b; }
+    .prod-controls { display: flex; gap: 6px; align-items: center; margin-top: 4px; flex-wrap: wrap; }
+    .price-input { width: 85px; padding: 6px 8px; font-weight: 700; }
+    .filter-bar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <!-- LOGIN SCREEN -->
+  <div id="loginOverlay">
+    <div class="login-box">
+      <h2>🔐 የሱቅ Dashboard መግቢያ</h2>
+      <p>ለመቀጠል የአስተዳዳሪ የይለፍ ቃል (Password) ያስገቡ</p>
+      <input type="password" id="adminPassInput" placeholder="••••" onkeydown="if(event.key==='Enter') checkLogin()" />
+      <button onclick="checkLogin()">ግባ (Login)</button>
+      <div class="login-err" id="loginErr">❌ የተሳሳተ የይለፍ ቃል! እንደገና ይሞክሩ።</div>
+    </div>
+  </div>
+
+  <header>
+    <h1>🛒 የሱቅ Dashboard — ሙሉ መቆጣጠሪያ</h1>
+    <div class="stats">
+      <div class="stat-box" id="totalOrdersCount">ጠቅላላ ትዕዛዝ: 0</div>
+      <div class="stat-box" id="totalRevenue">ጠቅላላ ገቢ: 0.00 SAR</div>
+      <div class="stat-box" id="totalProductsCount">ጠቅላላ ምርቶች: 0</div>
+      <button class="header-btn" onclick="playAlertSound()">🔔 ድምጽ ሞክር</button>
+      <button class="header-btn logout-btn" onclick="logoutDashboard()">🔒 ውጣ</button>
+    </div>
+  </header>
+
+  <div id="newOrderBanner">
+    <span id="newOrderBannerText">🔔 አዲስ ትዕዛዝ ገብቷል!</span>
+    <button class="btn-primary" onclick="document.getElementById('newOrderBanner').style.display='none'">እሺ (ዝጋ)</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('ordersTab', this)">📦 ትዕዛዞች (Orders)</button>
+    <button class="tab-btn" onclick="switchTab('productsTab', this)">🛍️ ምርቶች እና ዋጋ (Products)</button>
+    <button class="tab-btn" onclick="switchTab('settingsTab', this)">⚙️ ቅንብሮች (Settings)</button>
+  </div>
+
+  <div class="container">
+    <!-- 1. ORDERS TAB -->
+    <div id="ordersTab" class="section active">
+      <div id="ordersContainer" class="orders-grid"></div>
+    </div>
+
+    <!-- 2. PRODUCTS TAB -->
+    <div id="productsTab" class="section">
+      <div class="panel-box">
+        <h2>➕ አዲስ ምርት መጨመሪያ</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>የምርቱ ስም (በአማርኛ)</label>
+            <input type="text" id="newAmName" placeholder="ለምሳሌ: ትኩስ ወተት (1 ሊትር)" />
+          </div>
+          <div class="form-group">
+            <label>የምርቱ ስም (በአረብኛ)</label>
+            <input type="text" id="newArName" placeholder="مثال: حليب طازج" />
+          </div>
+          <div class="form-group">
+            <label>ዋጋ (SAR)</label>
+            <input type="number" step="0.25" id="newPrice" placeholder="12.50" />
+          </div>
+          <div class="form-group">
+            <label>ምድብ (Category)</label>
+            <select id="newCategory">
+              <option value="cosmetics">ኮስሞቲክስ እና ውበት</option>
+              <option value="chips">የቺፕስ አይነቶች</option>
+              <option value="sweets">ቸኮሌትና ቢስኩት</option>
+              <option value="energy">ኢነርጂ ድሪንክስ</option>
+              <option value="water">የውሃ አይነቶች</option>
+              <option value="malt">ማልት ድሪንክስ</option>
+              <option value="frozen">የቀዘቀዙ ምግቦችና ዶሮ</option>
+              <option value="canned">የታሸጉ ምግቦችና ቁርስ</option>
+              <option value="baby">የህጻናት እቃዎች</option>
+              <option value="produce">አትክልትና ፍራፍሬ</option>
+              <option value="dairy">ወተትና እንቁላል</option>
+              <option value="drinks">ጭማቂና ለስላሳ</option>
+              <option value="bakery">ዳቦና ቤከሪ</option>
+              <option value="pantry">ሩዝ፣ ዘይትና ቅመም</option>
+              <option value="cleaning">የጽዳት እቃዎች</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>የፎቶ ሊንክ (URL)</label>
+            <input type="text" id="newImageUrl" placeholder="https://..." />
+          </div>
+          <div class="form-group">
+            <label>ወይም ፎቶ ከኮምፒውተር/ስልክ ምረጥ</label>
+            <input type="file" id="newImageFile" accept="image/*" />
+          </div>
+        </div>
+        <div style="margin-top: 14px;">
+          <button class="btn-primary" onclick="addNewProduct()">✅ ምርቱን ወደ አፑ ጨምር</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" id="prodSearch" placeholder="ምርት ፈልግ..." oninput="renderProducts()" style="flex:1; min-width: 200px;" />
+        <select id="prodCatFilter" onchange="renderProducts()">
+          <option value="all">ሁሉም ምድቦች</option>
+          <option value="cosmetics">ኮስሞቲክስ እና ውበት</option>
+          <option value="chips">የቺፕስ አይነቶች</option>
+          <option value="sweets">ቸኮሌትና ቢስኩት</option>
+          <option value="energy">ኢነርጂ ድሪንክስ</option>
+          <option value="water">የውሃ አይነቶች</option>
+          <option value="malt">ማልት ድሪንክስ</option>
+          <option value="frozen">የቀዘቀዙ ምግቦችና ዶሮ</option>
+          <option value="canned">የታሸጉ ምግቦችና ቁርስ</option>
+          <option value="baby">የህጻናት እቃዎች</option>
+          <option value="produce">አትክልትና ፍራፍሬ</option>
+          <option value="dairy">ወተትና እንቁላል</option>
+          <option value="drinks">ጭማቂና ለስላሳ</option>
+          <option value="bakery">ዳቦና ቤከሪ</option>
+          <option value="pantry">ሩዝ፣ ዘይትና ቅመም</option>
+          <option value="cleaning">የጽዳት እቃዎች</option>
+        </select>
+      </div>
+
+      <div id="productsContainer" class="prod-grid"></div>
+    </div>
+
+    <!-- 3. SETTINGS TAB -->
+    <div id="settingsTab" class="section">
+      <div class="panel-box">
+        <h2>🔑 የ Dashboard የይለፍ ቃል (Password) መቀየሪያ</h2>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <input type="text" id="newAdminPassInput" placeholder="አዲስ የይለፍ ቃል" style="width:200px;" />
+          <button class="btn-primary" onclick="saveAdminPassword()">💾 የይለፍ ቃሉን ቀይር</button>
+        </div>
+        <p style="font-size: 12px; color: #64748b; margin-top: 8px;">መነሻ የይለፍ ቃል: <b>1234</b></p>
+      </div>
+
+      <div class="panel-box">
+        <h2>🚚 የዴሊቨሪ ክፍያ ማስተካከያ</h2>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <input type="number" step="0.5" id="deliveryFeeInput" value="10" style="width:140px;" />
+          <span>SAR</span>
+          <button class="btn-primary" onclick="saveDeliveryFee()">💾 ዋጋውን አስቀምጥ</button>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <h2>📥 የመነሻ ምርቶችን ወደ Firebase መጫኛ (አንድ ጊዜ ብቻ)</h2>
+        <p style="font-size: 14px; color: #475569;">
+          ዳታቤዙ ባዶ ከሆነ 68ቱን መነሻ ምርቶች ወደ Firebase ለመጫን ይህንን ቁልፍ አንድ ጊዜ ይጫኑ።
+        </p>
+        <button class="btn-delivering" onclick="seedInitialProducts()">🚀 68ቱን ምርቶች ወደ Firebase ላክ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DB_URL = "https://supermarket-saudi-default-rtdb.europe-west1.firebasedatabase.app";
+    let allProducts = [];
+    let knownOrderKeys = null;
+    let currentAdminPass = "1234";
+
+    // --- AUTHENTICATION ---
+    async function initAuth() {
+      try {
+        const res = await fetch(`${DB_URL}/settings/adminPassword.json`);
+        const savedPass = await res.json();
+        if (savedPass) currentAdminPass = String(savedPass);
+      } catch (e) {}
+
+      if (sessionStorage.getItem("dashUnlocked") === "true") {
+        document.getElementById("loginOverlay").style.display = "none";
+      }
+    }
+
+    function checkLogin() {
+      const entered = document.getElementById("adminPassInput").value.trim();
+      if (entered === currentAdminPass) {
+        sessionStorage.setItem("dashUnlocked", "true");
+        document.getElementById("loginOverlay").style.display = "none";
+        document.getElementById("loginErr").style.display = "none";
+        playAlertSound();
+      } else {
+        document.getElementById("loginErr").style.display = "block";
+      }
+    }
+
+    function logoutDashboard() {
+      sessionStorage.removeItem("dashUnlocked");
+      document.getElementById("adminPassInput").value = "";
+      document.getElementById("loginOverlay").style.display = "flex";
+    }
+
+    async function saveAdminPassword() {
+      const newPass = document.getElementById("newAdminPassInput").value.trim();
+      if (newPass.length < 4) {
+        alert("እባክዎ ቢያንስ 4 ፊደል ወይም ቁጥር ያለው የይለፍ ቃል ያስገቡ።");
+        return;
+      }
+      await fetch(`${DB_URL}/settings.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ adminPassword: newPass })
+      });
+      currentAdminPass = newPass;
+      document.getElementById("newAdminPassInput").value = "";
+      alert("✅ የ Dashboard የይለፍ ቃል በተሳካ ሁኔታ ተቀይሯል!");
+    }
+
+    // --- SOUND ALERT ---
+    function playAlertSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+
+        const osc1 = ctx.createOscillator();
+        const gain1 = ctx.createGain();
+        osc1.type = "triangle";
+        osc1.frequency.setValueAtTime(660, now);
+        gain1.gain.setValueAtTime(0.3, now);
+        osc1.connect(gain1);
+        gain1.connect(ctx.destination);
+        osc1.start(now);
+        osc1.stop(now + 0.18);
+
+        const osc2 = ctx.createOscillator();
+        const gain2 = ctx.createGain();
+        osc2.type = "triangle";
+        osc2.frequency.setValueAtTime(880, now + 0.2);
+        gain2.gain.setValueAtTime(0.3, now + 0.2);
+        osc2.connect(gain2);
+        gain2.connect(ctx.destination);
+        osc2.start(now + 0.2);
+        osc2.stop(now + 0.45);
+      } catch (e) {}
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll(".section").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById(tabId).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function extractMapLinks(text) {
+      return text.match(/https?:\/\/[^\s|]+/g) || [];
+    }
+
+    async function updateStatus(key, status) {
+      await fetch(`${DB_URL}/orders/${key}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status })
+      });
+      loadOrders();
+    }
+
+    async function deleteOrder(key) {
+      if (!confirm("ይህን ትዕዛዝ ማጥፋት ትፈልጋለህ?")) return;
+      await fetch(`${DB_URL}/orders/${key}.json`, { method: "DELETE" });
+      loadOrders();
+    }
+
+    function renderOrders(data) {
+      const container = document.getElementById("ordersContainer");
+      const countEl = document.getElementById("totalOrdersCount");
+      const revEl = document.getElementById("totalRevenue");
+
+      if (!data) {
+        container.innerHTML = `<div class="empty">ገና ምንም ትዕዛዝ አልገባም። በሞባይል አፑ ትዕዛዝ ሲላክ እዚህ ወዲያውኑ ይታያል።</div>`;
+        countEl.textContent = "ጠቅላላ ትዕዛዝ: 0";
+        revEl.textContent = "ጠቅላላ ገቢ: 0.00 SAR";
+        knownOrderKeys = new Set();
+        return;
+      }
+
+      const list = Object.entries(data)
+        .map(([key, val]) => ({ key, ...val }))
+        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+      const currentKeys = new Set(list.map(o => o.key));
+      if (knownOrderKeys !== null) {
+        const newOrders = list.filter(o => !knownOrderKeys.has(o.key));
+        if (newOrders.length > 0) {
+          playAlertSound();
+          const latest = newOrders[0];
+          const banner = document.getElementById("newOrderBanner");
+          document.getElementById("newOrderBannerText").textContent =
+            `🔔 አዲስ ትዕዛዝ ገብቷል! (${latest.orderNumber || ""}) — 👤 ${latest.customerName || "ደንበኛ"} | 💰 ${Number(latest.grandTotal || 0).toFixed(2)} SAR`;
+          banner.style.display = "flex";
+        }
+      }
+      knownOrderKeys = currentKeys;
+
+      const totalRev = list.reduce((sum, o) => sum + (Number(o.grandTotal) || 0), 0);
+      countEl.textContent = `ጠቅላላ ትዕዛዝ: ${list.length}`;
+      revEl.textContent = `ጠቅላላ ገቢ: ${totalRev.toFixed(2)} SAR`;
+
+      container.innerHTML = list.map(order => {
+        const links = extractMapLinks(order.deliveryAddress || "");
+        const itemsHtml = (order.items || []).map(it =>
+          `<div class="item-row"><span>${it.amName} × ${it.qty}</span><span>${(it.price * it.qty).toFixed(2)} SAR</span></div>`
+        ).join("");
+
+        const mapHtml = links.length
+          ? `<div class="info">📍 <a href="${links[0]}" target="_blank">Google Maps ላይ ክፈት</a></div>`
+          : "";
+
+        const timeStr = order.createdAt ? new Date(order.createdAt).toLocaleString() : "";
+
+        return `
+          <div class="card ${order.status === "Delivered" ? "delivered" : ""}">
+            <div class="card-top">
+              <span class="order-id">${order.orderNumber || "ትዕዛዝ"}</span>
+              <span class="badge ${order.status || "Pending"}">${order.status || "Pending"}</span>
+            </div>
+            <div class="info">👤 <b>${order.customerName || ""}</b> | 📞 ${order.customerPhone || ""}</div>
+            <div class="info">🏠 ${order.deliveryAddress || ""}</div>
+            ${mapHtml}
+            <div class="info">💳 ክፍያ: <b>${order.paymentMethod || "COD"}</b> | 🕒 ${timeStr}</div>
+            <div class="items-box">
+              ${itemsHtml}
+              <div class="total">ጠቅላላ: ${Number(order.grandTotal || 0).toFixed(2)} SAR</div>
+            </div>
+            <div class="actions">
+              <button class="btn-delivering" onclick="updateStatus('${order.key}', 'Out for Delivery')">🚚 በመላክ ላይ</button>
+              <button class="btn-delivered" onclick="updateStatus('${order.key}', 'Delivered')">✅ ደርሷል</button>
+              <button class="btn-delete" onclick="deleteOrder('${order.key}')">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function loadOrders() {
+      try {
+        const res = await fetch(`${DB_URL}/orders.json`);
+        const data = await res.json();
+        renderOrders(data);
+      } catch (e) {}
+    }
+
+    // --- PRODUCT MANAGEMENT ---
+    function fileToCompressedBase64(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const maxW = 300;
+            const scale = maxW / img.width;
+            canvas.width = maxW;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.75));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function addNewProduct() {
+      const amName = document.getElementById("newAmName").value.trim();
+      const arName = document.getElementById("newArName").value.trim();
+      const price = parseFloat(document.getElementById("newPrice").value);
+      const categoryId = document.getElementById("newCategory").value;
+      let image = document.getElementById("newImageUrl").value.trim();
+      const fileInput = document.getElementById("newImageFile");
+
+      if (!amName || !arName || isNaN(price)) {
+        alert("እባክዎ የምርቱን ስም (በአማርኛ እና አረብኛ) እና ዋጋ ያስገቡ።");
+        return;
+      }
+
+      if (fileInput.files && fileInput.files[0]) {
+        image = await fileToCompressedBase64(fileInput.files[0]);
+      } else if (!image) {
+        image = "https://images.unsplash.com/photo-1542838132-92c53300491e?w=400";
+      }
+
+      const newProd = {
+        id: "p_" + Date.now(),
+        categoryId,
+        amName,
+        arName,
+        price,
+        image,
+        inStock: true
+      };
+
+      await fetch(`${DB_URL}/products.json`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newProd)
+      });
+
+      document.getElementById("newAmName").value = "";
+      document.getElementById("newArName").value = "";
+      document.getElementById("newPrice").value = "";
+      document.getElementById("newImageUrl").value = "";
+      fileInput.value = "";
+      alert("✅ ምርቱ በተሳካ ሁኔታ ተጨምሯል!");
+      loadProducts();
+    }
+
+    async function updateProductPrice(key) {
+      const val = parseFloat(document.getElementById(`price_${key}`).value);
+      if (isNaN(val)) return;
+      await fetch(`${DB_URL}/products/${key}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ price: val })
+      });
+      alert("✅ ዋጋው ተስተካክሏል!");
+      loadProducts();
+    }
+
+    async function updateProductPhoto(key) {
+      const url = prompt("አዲስ የፎቶ ሊንክ (URL) ያስገቡ:");
+      if (!url || !url.trim()) return;
+      await fetch(`${DB_URL}/products/${key}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image: url.trim() })
+      });
+      loadProducts();
+    }
+
+    async function toggleStock(key, currentStock) {
+      await fetch(`${DB_URL}/products/${key}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ inStock: currentStock === false ? true : false })
+      });
+      loadProducts();
+    }
+
+    async function deleteProduct(key) {
+      if (!confirm("ይህን ምርት ማጥፋት ትፈልጋለህ?")) return;
+      await fetch(`${DB_URL}/products/${key}.json`, { method: "DELETE" });
+      loadProducts();
+    }
+
+    function renderProducts() {
+      const container = document.getElementById("productsContainer");
+      const q = (document.getElementById("prodSearch").value || "").toLowerCase();
+      const cat = document.getElementById("prodCatFilter").value;
+
+      const filtered = allProducts.filter(p => {
+        const matchCat = cat === "all" || p.categoryId === cat;
+        const matchQ = (p.amName || "").toLowerCase().includes(q) || (p.arName || "").toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="empty">ምንም ምርት አልተገኘም። ከላይ አዲስ ይጨምሩ ወይም በ Settings ውስጥ 68ቱን መነሻ ምርቶች ይጫኑ።</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(p => {
+        const isOut = p.inStock === false;
+        return `
+          <div class="prod-card ${isOut ? "out-of-stock" : ""}">
+            <div class="prod-top">
+              <img src="${p.image}" alt="" />
+              <div>
+                <div class="prod-title">${p.amName}</div>
+                <div class="prod-sub">${p.arName}</div>
+                <div class="prod-sub">ምድብ: ${p.categoryId} ${isOut ? "• ❌ አልቋል" : ""}</div>
+              </div>
+            </div>
+            <div class="prod-controls">
+              <input type="number" step="0.25" class="price-input" id="price_${p.key}" value="${p.price}" />
+              <button class="btn-primary" onclick="updateProductPrice('${p.key}')">💾 ዋጋ</button>
+              <button class="btn-delivering" onclick="updateProductPhoto('${p.key}')">🖼️ ፎቶ</button>
+              <button class="tab-btn" style="padding:6px 10px; font-size:12px;" onclick="toggleStock('${p.key}', ${p.inStock})">
+                ${isOut ? "✅ አለ" : "🚫 አልቋል"}
+              </button>
+              <button class="btn-delete" onclick="deleteProduct('${p.key}')">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function loadProducts() {
+      try {
+        const res = await fetch(`${DB_URL}/products.json`);
+        const data = await res.json();
+        allProducts = data ? Object.entries(data).map(([key, val]) => ({ key, ...val })) : [];
+        document.getElementById("totalProductsCount").textContent = `ጠቅላላ ምርቶች: ${allProducts.length}`;
+        renderProducts();
+      } catch (e) {}
+    }
+
+    async function loadSettings() {
+      try {
+        const res = await fetch(`${DB_URL}/settings.json`);
+        const data = await res.json();
+        if (data && data.deliveryFee !== undefined) {
+          document.getElementById("deliveryFeeInput").value = data.deliveryFee;
+        }
+      } catch (e) {}
+    }
+
+    async function saveDeliveryFee() {
+      const fee = parseFloat(document.getElementById("deliveryFeeInput").value);
+      if (isNaN(fee)) return;
+      await fetch(`${DB_URL}/settings.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deliveryFee: fee })
+      });
+      alert("✅ የዴሊቨሪ ዋጋ ተቀይሯል!");
+    }
+
+    async function seedInitialProducts() {
+      if (allProducts.length > 0 && !confirm("ምርቶች አስቀድመው አሉ። እንደገና መጨመር ትፈልጋለህ?")) return;
+      const INITIAL = [
+        { id: 'c1', categoryId: 'cosmetics', amName: 'የፀጉር ሻምፖ (400 ml)', arName: 'شامبو للشعر (400 مل)', price: 16.5, image: 'https://images.unsplash.com/photo-1535585209827-a15fcdbc4c2d?w=400', inStock: true },
+        { id: 'c2', categoryId: 'cosmetics', amName: 'የገላ ሳሙና / ሻወር ጄል (500 ml)', arName: 'جل استحمام للجسم (500 مل)', price: 18.0, image: 'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?w=400', inStock: true },
+        { id: 'c3', categoryId: 'cosmetics', amName: 'የሰውነት ሎሽን / ክሬም (400 ml)', arName: 'لوشن مرطب للجسم (400 مل)', price: 22.0, image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=400', inStock: true },
+        { id: 'c4', categoryId: 'cosmetics', amName: 'የፊት እርጥበት ክሬም', arName: 'كريم مرطب للوجه', price: 24.5, image: 'https://images.unsplash.com/photo-1570194065650-d99fb4b38b15?w=400', inStock: true },
+        { id: 'c5', categoryId: 'cosmetics', amName: 'ዲዮዶራንት ስፕሬይ', arName: 'مزيل عرق بخاخ (150 مل)', price: 14.0, image: 'https://images.unsplash.com/photo-1619451334792-150fd785ee74?w=400', inStock: true },
+        { id: 'c6', categoryId: 'cosmetics', amName: 'የሰውነት ሽቶ (250ml)', arName: 'معطر جسم سبلاش (250 مل)', price: 29.0, image: 'https://images.unsplash.com/photo-1541643600914-78b084683601?w=400', inStock: true },
+        { id: 'c7', categoryId: 'cosmetics', amName: 'የጥርስ ሳሙና (100 ml)', arName: 'معجون أسنان (100 مل)', price: 7.5, image: 'https://images.unsplash.com/photo-1559591937-e68214369952?w=400', inStock: true },
+        { id: 'c8', categoryId: 'cosmetics', amName: 'የእጅ ሳሙና ፈሳሽ (500 ml)', arName: 'غسول اليدين السائل (500 مل)', price: 10.5, image: 'https://images.unsplash.com/photo-1584305574647-0cc949a2bb9f?w=400', inStock: true },
+        { id: 'ch1', categoryId: 'chips', amName: 'ሌይስ ቺፕስ ጨው (155g)', arName: 'شيبس ليز بالملح (155 جم)', price: 6.5, image: 'https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=400', inStock: true },
+        { id: 'ch2', categoryId: 'chips', amName: 'ሌይስ ቺሊ እና ሎሚ (155g)', arName: 'شيبس ليز فلفل حار وليمون', price: 6.5, image: 'https://images.unsplash.com/photo-1621447504864-d8686e12698c?w=400', inStock: true },
+        { id: 'ch3', categoryId: 'chips', amName: 'ዶሪቶስ ናቾ ቺዝ (150g)', arName: 'دوريتوس جبنة الناتشو', price: 6.75, image: 'https://images.unsplash.com/photo-1600952841320-db92ec4047ca?w=400', inStock: true },
+        { id: 'ch4', categoryId: 'chips', amName: 'ፕሪንግልስ ኦሪጅናል (165g)', arName: 'برينجلز أصلي (165 جم)', price: 10.5, image: 'https://images.unsplash.com/photo-1599490659213-e2b9527bd087?w=400', inStock: true },
+        { id: 'ch5', categoryId: 'chips', amName: 'ቺቶስ ፍሌሚንግ ሆት', arName: 'شيتوس حار نار (170 جم)', price: 7.0, image: 'https://images.unsplash.com/photo-1613919113640-25732ec5e61f?w=400', inStock: true },
+        { id: 'ch6', categoryId: 'chips', amName: 'ታኪስ ፉዌጎ (100g)', arName: 'تاكيس فويغو حار (100 جم)', price: 8.5, image: 'https://images.unsplash.com/photo-1528751014936-863e6e7a319c?w=400', inStock: true },
+        { id: 'sw1', categoryId: 'sweets', amName: 'ጋላክሲ ቸኮሌት (220g)', arName: 'شوكولاتة جالكسي مينيز', price: 15.5, image: 'https://images.unsplash.com/photo-1549007994-cb92caebd54b?w=400', inStock: true },
+        { id: 'sw2', categoryId: 'sweets', amName: 'ኪት ካት 4 ጣቶች', arName: 'شوكولاتة كيت كات 4 أصابع', price: 3.5, image: 'https://images.unsplash.com/photo-1582058091505-f87a2e55a40f?w=400', inStock: true },
+        { id: 'sw3', categoryId: 'sweets', amName: 'ስኒከርስ 5 ፍሬ ፓክ', arName: 'شوكولاتة سنيكرز (5 قطع)', price: 14.0, image: 'https://images.unsplash.com/photo-1623660053975-cf75a8be0908?w=400', inStock: true },
+        { id: 'sw4', categoryId: 'sweets', amName: 'ኦሪዮ ቢስኩት ቦክስ (12 ፍሬ)', arName: 'بسكويت أوريو كرتون (12 عبوة)', price: 13.5, image: 'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=400', inStock: true },
+        { id: 'sw5', categoryId: 'sweets', amName: 'ኑቴላ ቸኮሌት ክሬም (350g)', arName: 'شوكولاتة نوتيلا (350 جم)', price: 17.5, image: 'https://images.unsplash.com/photo-1606312619070-d48b4c652a52?w=400', inStock: true },
+        { id: 'sw6', categoryId: 'sweets', amName: 'የሻይ ቢስኩት ፓክ (12 ፍሬ)', arName: 'بسكويت شاي سادة (12 عبوة)', price: 11.0, image: 'https://images.unsplash.com/photo-1590080875515-8a3a8dc5735e?w=400', inStock: true },
+        { id: 'en1', categoryId: 'energy', amName: 'ሬድ ቡል (Red Bull 250ml)', arName: 'ريد بول مشروب طاقة (250 مل)', price: 11.5, image: 'https://images.unsplash.com/photo-1622543925917-763c34d1a86e?w=400', inStock: true },
+        { id: 'en2', categoryId: 'energy', amName: 'ኮድ ሬድ (Code Red 250ml)', arName: 'كود رد مشروب طاقة (250 مل)', price: 5.5, image: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=400', inStock: true },
+        { id: 'en3', categoryId: 'energy', amName: 'ባይሰን (Bison 250ml)', arName: 'بايسن مشروب طاقة (250 مل)', price: 5.5, image: 'https://images.unsplash.com/photo-1613478223719-2ab802602423?w=400', inStock: true },
+        { id: 'en4', categoryId: 'energy', amName: 'ሞንስተር (Monster 355ml)', arName: 'مونستر مشروب طاقة (355 مل)', price: 10.5, image: 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=400', inStock: true },
+        { id: 'en5', categoryId: 'energy', amName: 'ፓወር ሆርስ (250ml)', arName: 'باور هورس مشروب طاقة', price: 6.5, image: 'https://images.unsplash.com/photo-1595981267035-7b04ca84a82d?w=400', inStock: true },
+        { id: 'w1', categoryId: 'water', amName: 'የታሸገ ውሃ ካርቶን (40 × 330ml)', arName: 'كرتون مياه (40 × 330 مل)', price: 16.5, image: 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=400', inStock: true },
+        { id: 'w2', categoryId: 'water', amName: 'መካከለኛ ውሃ ካርቶን (30 × 600ml)', arName: 'كرتون مياه وسط (30 × 600 مل)', price: 17.5, image: 'https://images.unsplash.com/photo-1560023907-5f339617ea30?w=400', inStock: true },
+        { id: 'w3', categoryId: 'water', amName: 'ትልቅ ውሃ ፓክ (6 × 1.5L)', arName: 'مياه كبيرة (6 × 1.5 لتر)', price: 6.5, image: 'https://images.unsplash.com/photo-1616118132534-381148898bb4?w=400', inStock: true },
+        { id: 'w4', categoryId: 'water', amName: 'ትልቅ ጋሎን ውሃ (5 ሊትር)', arName: 'جالون مياه كبير (5 لتر)', price: 4.5, image: 'https://images.unsplash.com/photo-1523362628745-0c100150b504?w=400', inStock: true },
+        { id: 'm1', categoryId: 'malt', amName: 'ባርቢካን ማልት ገብስ (330ml)', arName: 'باربيكان شراب الشعير سادة', price: 4.5, image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=400', inStock: true },
+        { id: 'm2', categoryId: 'malt', amName: 'ባርቢካን ሮማን / እንጆሪ (6 ፍሬ)', arName: 'باربيكان رمان / فراولة (6 عبوات)', price: 25.0, image: 'https://images.unsplash.com/photo-1556881286-fc6915169721?w=400', inStock: true },
+        { id: 'm3', categoryId: 'malt', amName: 'ሆልስተን ማልት (330ml)', arName: 'هولستن شراب الشعير (330 مل)', price: 4.5, image: 'https://images.unsplash.com/photo-1536935338788-846bb9981813?w=400', inStock: true },
+        { id: 'm4', categoryId: 'malt', amName: 'ሙሲ ማልት (330ml)', arName: 'موسي شراب الشعير (330 مل)', price: 4.75, image: 'https://images.unsplash.com/photo-1544145945-f90425340c7e?w=400', inStock: true },
+        { id: 'fr1', categoryId: 'frozen', amName: 'የቀዘቀዘ ሙሉ ዶሮ (1000 ግ)', arName: 'دجاج كامل مجمد (1000 جم)', price: 16.5, image: 'https://images.unsplash.com/photo-1604503468506-a8da13d82791?w=400', inStock: true },
+        { id: 'fr2', categoryId: 'frozen', amName: 'የዶሮ ናጌትስ (750g)', arName: 'ناجتس دجاج مجمد (750 جم)', price: 21.0, image: 'https://images.unsplash.com/photo-1562967914-608f82629710?w=400', inStock: true },
+        { id: 'fr3', categoryId: 'frozen', amName: 'የበሬ በርገር (1000g)', arName: 'برجر بقري مجمد (1000 جم)', price: 24.5, image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400', inStock: true },
+        { id: 'fr4', categoryId: 'frozen', amName: 'የቀዘቀዘ ድንች ጥብስ (1kg)', arName: 'بطاطس مقلية مجمدة (1 كجم)', price: 11.5, image: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=400', inStock: true },
+        { id: 'fr5', categoryId: 'frozen', amName: 'የቀዘቀዘ ድብልቅ አትክልት (900g)', arName: 'خضار مشكلة مجمدة (900 جم)', price: 9.5, image: 'https://images.unsplash.com/photo-1597362925123-77861d3fbac7?w=400', inStock: true },
+        { id: 'cn1', categoryId: 'canned', amName: 'የታሸገ ቱና በዘይት (185g)', arName: 'تونة خفيفة بالزيت (185 جم)', price: 6.5, image: 'https://images.unsplash.com/photo-1584263347416-85a696b4eda7?w=400', inStock: true },
+        { id: 'cn2', categoryId: 'canned', amName: 'ፉል ሜዳሜስ ቆርቆሮ (400g)', arName: 'فول مدمس سادة (400 جم)', price: 3.75, image: 'https://images.unsplash.com/photo-1515543904379-3d757afe72e4?w=400', inStock: true },
+        { id: 'cn3', categoryId: 'canned', amName: 'የቲማቲም ድልህ ፓክ (8×135g)', arName: 'معجون طماطم (8 × 135 جم)', price: 11.0, image: 'https://images.unsplash.com/photo-1607305387299-a3d9611cd469?w=400', inStock: true },
+        { id: 'cn4', categoryId: 'canned', amName: 'ኮርን ፍሌክስ ቁርስ (500g)', arName: 'رقائق الذرة كورن فليكس', price: 14.5, image: 'https://images.unsplash.com/photo-1521483451569-e33803c0330c?w=400', inStock: true },
+        { id: 'cn5', categoryId: 'canned', amName: 'ንጹህ የተፈጥሮ ማር (500g)', arName: 'عسل طبيعي صافي (500 جم)', price: 26.0, image: 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=400', inStock: true },
+        { id: 'cn6', categoryId: 'canned', amName: 'የለውዝ ቅቤ (340g)', arName: 'زبدة الفول السوداني (340 جم)', price: 12.5, image: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?w=400', inStock: true },
+        { id: 'bb1', categoryId: 'baby', amName: 'የህጻናት ዳይፐር ትልቅ ፓክ', arName: 'حفاضات أطفال عبوة جامبو', price: 58.0, image: 'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=400', inStock: true },
+        { id: 'bb2', categoryId: 'baby', amName: 'የህጻናት እርጥብ መጥረጊያ (3 ፍሬ)', arName: 'مناديل مبللة للأطفال (3 عبوات)', price: 18.5, image: 'https://images.unsplash.com/photo-1584556812952-905ffd0c6113?w=400', inStock: true },
+        { id: 'bb3', categoryId: 'baby', amName: 'የህጻናት ወተት ዱቄት (900g)', arName: 'حليب أطفال بودرة (900 جم)', price: 69.0, image: 'https://images.unsplash.com/photo-1563636619-e9143da7973b?w=400', inStock: true },
+        { id: 'bb4', categoryId: 'baby', amName: 'የህጻናት ሻምፖ (500ml)', arName: 'شامبو للأطفال لطيف (500 مل)', price: 17.0, image: 'https://images.unsplash.com/photo-1535585209827-a15fcdbc4c2d?w=400', inStock: true },
+        { id: '1', categoryId: 'produce', amName: 'ቀይ ቲማቲም (1 ኪሎ)', arName: 'طماطم أحمر (1 كجم)', price: 4.5, image: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=400', inStock: true },
+        { id: '2', categoryId: 'produce', amName: 'ድንች (1 ኪሎ)', arName: 'بطاطس (1 كجم)', price: 3.75, image: 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=400', inStock: true },
+        { id: '3', categoryId: 'produce', amName: 'ቀይ ሽንኩርት (1 ኪሎ)', arName: 'بصل أحمر (1 كجم)', price: 3.5, image: 'https://images.unsplash.com/photo-1618512496248-a07fe83aa8cb?w=400', inStock: true },
+        { id: '4', categoryId: 'produce', amName: 'ሙዝ (1 ኪሎ)', arName: 'موز طازج (1 كجم)', price: 5.5, image: 'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=400', inStock: true },
+        { id: '5', categoryId: 'produce', amName: 'ቀይ ፖም (1 ኪሎ)', arName: 'تفاح أحمر (1 كجم)', price: 7.95, image: 'https://images.unsplash.com/photo-1567306226416-28f0ebdc88ce?w=400', inStock: true },
+        { id: '7', categoryId: 'dairy', amName: 'ትኩስ ወተት (1 ሊትር)', arName: 'حليب طازج (1 لتر)', price: 7.0, image: 'https://images.unsplash.com/photo-1563636619-e9143da7973b?w=400', inStock: true },
+        { id: '8', categoryId: 'dairy', amName: 'እንቁላል ትልቅ (30 ፍሬ)', arName: 'بيض كبير (30 حبة)', price: 19.5, image: 'https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?w=400', inStock: true },
+        { id: '9', categoryId: 'dairy', amName: 'ላብና / ቅቤ አይብ (400 ግ)', arName: 'لبنة طازجة (400 جم)', price: 9.5, image: 'https://images.unsplash.com/photo-1559561853-08451507cbe7?w=400', inStock: true },
+        { id: '12', categoryId: 'drinks', amName: 'የብርቱካን ጭማቂ (1 ሊትር)', arName: 'عصير برتقال (1 لتر)', price: 8.5, image: 'https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?w=400', inStock: true },
+        { id: '13', categoryId: 'drinks', amName: 'ለስላሳ መጠጥ ፓክ (6 ፍሬ)', arName: 'مشروب غازي (6 علب)', price: 15.0, image: 'https://images.unsplash.com/photo-1581636625402-29b2a704ef13?w=400', inStock: true },
+        { id: '14', categoryId: 'bakery', amName: 'ነጭ ዳቦ (1 ፓኬት)', arName: 'خبز أبيض (كيس)', price: 2.0, image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400', inStock: true },
+        { id: '15', categoryId: 'bakery', amName: 'ቡናማ / ሙሉ እህል ዳቦ', arName: 'خبز بر / أسمر', price: 2.5, image: 'https://images.unsplash.com/photo-1586444248902-2f64eddc13df?w=400', inStock: true },
+        { id: '16', categoryId: 'pantry', amName: 'ባስማቲ ሩዝ (5 ኪሎ)', arName: 'أرز بسمتي (5 كجم)', price: 38.0, image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=400', inStock: true },
+        { id: '17', categoryId: 'pantry', amName: 'የማብሰያ ዘይት (1.5 ሊትር)', arName: 'زيت نباتي للطبخ (1.5 لتر)', price: 19.0, image: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=400', inStock: true },
+        { id: '18', categoryId: 'pantry', amName: 'ነጭ ስኳር (2 ኪሎ)', arName: 'سكر أبيض (2 كجم)', price: 8.5, image: 'https://images.unsplash.com/photo-1581441363689-1f3c3c414635?w=400', inStock: true },
+        { id: '19', categoryId: 'pantry', amName: 'ጥቁር ሻይ (100 ቦርሳ)', arName: 'شاي أسود (100 كيس)', price: 14.5, image: 'https://images.unsplash.com/photo-1597318181409-cf64d0b5d8a2?w=400', inStock: true },
+        { id: '22', categoryId: 'cleaning', amName: 'የልብስ ማጠቢያ ዱቄት (2.5 ኪሎ)', arName: 'مسحوق غسيل (2.5 كجم)', price: 26.5, image: 'https://images.unsplash.com/photo-1582735689369-4fe89db7114c?w=400', inStock: true },
+        { id: '23', categoryId: 'cleaning', amName: 'የእቃ ማጠቢያ ፈሳሽ (1 ሊትር)', arName: 'سائل غسيل الصحون (1 لتر)', price: 11.0, image: 'https://images.unsplash.com/photo-1585421514738-01798e348b17?w=400', inStock: true },
+        { id: '24', categoryId: 'cleaning', amName: 'የመጸዳጃ ሶፍት ሮል (6 ፍሬ)', arName: 'مناديل رول (6 حبات)', price: 12.5, image: 'https://images.unsplash.com/photo-1584556812952-905ffd0c6113?w=400', inStock: true },
+      ];
+
+      for (const item of INITIAL) {
+        await fetch(`${DB_URL}/products.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(item)
+        });
+      }
+      alert("✅ ሁሉም ምርቶች ወደ Firebase ገብተዋል!");
+      loadProducts();
+    }
+
+    initAuth();
+    loadOrders();
+    loadProducts();
+    loadSettings();
+    setInterval(loadOrders, 4000);
+  </script>
+</body>
+</html>
